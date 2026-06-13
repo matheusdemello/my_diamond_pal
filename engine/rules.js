@@ -102,7 +102,10 @@ function evaluateBrightness(diamond, redFlags) {
         `>= ${RUBRIC.avoidList.pavilionLeakage}`,
         "Pavilion angle enters leakage-prone territory and reduces brightness."
       ));
-      redFlags.push("Pavilion angle is 41.2 or higher (high leakage risk).");
+      redFlags.push({
+        id: "pavilion-leakage",
+        message: `Pavilion angle is ${RUBRIC.avoidList.pavilionLeakage} or higher (high leakage risk).`,
+      });
     } else {
       score -= 8;
       parts.push(component(
@@ -229,14 +232,14 @@ function evaluateFire(diamond) {
   let score = RUBRIC.scores.fireBase;
 
   if (diamond.crownAngle !== null) {
-    if (diamond.crownAngle === RUBRIC.maxShineZone.crownAngle.ideal) {
+    if (Math.abs(diamond.crownAngle - RUBRIC.maxShineZone.crownAngle.ideal) <= RUBRIC.maxShineZone.crownAngle.idealTolerance) {
       score += 14;
       parts.push(component(
         "crown-perfect",
         "fire",
         14,
-        `= ${RUBRIC.maxShineZone.crownAngle.ideal}`,
-        "Crown angle sits at the exact target for strong fire."
+        `${RUBRIC.maxShineZone.crownAngle.ideal} ± ${RUBRIC.maxShineZone.crownAngle.idealTolerance}`,
+        "Crown angle sits at the target for strong fire."
       ));
     } else if (inRange(diamond.crownAngle, RUBRIC.maxShineZone.crownAngle.min, RUBRIC.maxShineZone.crownAngle.max)) {
       score += 10;
@@ -362,9 +365,10 @@ function evaluateRisk(diamond, redFlags) {
   if (diamond.depthPct !== null) {
     if (diamond.depthPct > RUBRIC.avoidList.depthHigh || diamond.depthPct < RUBRIC.avoidList.depthLow) {
       score += 18;
-      redFlags.push(
-        `Depth is outside avoid threshold (${RUBRIC.avoidList.depthLow}-${RUBRIC.avoidList.depthHigh}): ${diamond.depthPct.toFixed(2)}.`
-      );
+      redFlags.push({
+        id: "depth-avoid",
+        message: `Depth is outside avoid threshold (${RUBRIC.avoidList.depthLow}-${RUBRIC.avoidList.depthHigh}): ${diamond.depthPct.toFixed(2)}.`,
+      });
       parts.push(component(
         "depth-avoid",
         "risk",
@@ -396,9 +400,10 @@ function evaluateRisk(diamond, redFlags) {
   if (diamond.tablePct !== null) {
     if (diamond.tablePct > RUBRIC.avoidList.tableHigh || diamond.tablePct < RUBRIC.avoidList.tableLow) {
       score += 12;
-      redFlags.push(
-        `Table is outside avoid threshold (${RUBRIC.avoidList.tableLow}-${RUBRIC.avoidList.tableHigh}): ${diamond.tablePct.toFixed(2)}.`
-      );
+      redFlags.push({
+        id: "table-avoid",
+        message: `Table is outside avoid threshold (${RUBRIC.avoidList.tableLow}-${RUBRIC.avoidList.tableHigh}): ${diamond.tablePct.toFixed(2)}.`,
+      });
       parts.push(component(
         "table-avoid",
         "risk",
@@ -430,7 +435,7 @@ function evaluateRisk(diamond, redFlags) {
   if (diamond.girdle) {
     if (anyIncludesIgnoreCase(RUBRIC.maxShineZone.avoidGirdles, diamond.girdle)) {
       score += 15;
-      redFlags.push("Girdle is at an extreme (very thin or very thick).");
+      redFlags.push({ id: "girdle-extreme", message: "Girdle is at an extreme (very thin or very thick)." });
       parts.push(component(
         "girdle-extreme",
         "risk",
@@ -525,13 +530,13 @@ function evaluateRisk(diamond, redFlags) {
         "Medium+ warning",
         "Medium or stronger fluorescence can carry market/perception risk."
       ));
-      redFlags.push("Fluorescence is Medium or stronger.");
+      redFlags.push({ id: "fluorescence", message: "Fluorescence is Medium or stronger." });
     }
   }
 
   if (diamond.hazyMilky) {
     score += 25;
-    redFlags.push("Hazy/milky appearance was flagged.");
+    redFlags.push({ id: "hazy-milky", message: "Hazy/milky appearance was flagged." });
     parts.push(component(
       "hazy-flag",
       "risk",
@@ -643,7 +648,7 @@ function buildChecklist(diamond) {
     textChecklistEntry("Culet", diamond.culet, RUBRIC.maxShineZone.preferredCulets),
     textChecklistEntry("Polish", diamond.polish, RUBRIC.maxShineZone.preferredFinish),
     textChecklistEntry("Symmetry", diamond.symmetry, RUBRIC.maxShineZone.preferredFinish),
-    textChecklistEntry("Fluorescence", diamond.fluorescence, RUBRIC.maxShineZone.preferredFluorescence),
+    textChecklistEntry("Fluorescence", diamond.fluorescence, RUBRIC.maxShineZone.preferredFluorescence, RUBRIC.maxShineZone.avoidFluorescence),
     checklistEntry("Star %", diamond.starPct, RUBRIC.maxShineZone.star, 1.0),
     checklistEntry("Lower halves %", diamond.lowerHalvesPct, RUBRIC.maxShineZone.lowerHalves, 1.0),
   ];
@@ -731,11 +736,21 @@ function matchBenchmark(diamond, benchmarks) {
 }
 
 function evaluateValue(diamond, benchmarks) {
-  if (diamond.price === null || diamond.carat === null) {
+  if (diamond.price === null || diamond.price <= 0) {
     return {
       status: "no-price",
       label: "No price entered",
-      explanation: "Add price and carat to run deterministic value comparison.",
+      explanation: "Add price and carat to run the deterministic value comparison.",
+      benchmark: null,
+      pricePerCarat: null,
+    };
+  }
+
+  if (diamond.carat === null) {
+    return {
+      status: "no-carat",
+      label: "Add carat weight",
+      explanation: "Price was entered, but carat is needed to compute price per carat.",
       benchmark: null,
       pricePerCarat: null,
     };
@@ -853,15 +868,16 @@ function hcaPointsFromRating(rating) {
   return pointsMap[rating] ?? 2.0;
 }
 
+// Returns null when spread cannot be assessed (no diameter), so the HCA-like
+// total excludes the component instead of inventing a positive "Good" rating.
 function spreadPerformanceScore(spread) {
   const scoreMap = {
-    "excellent": 92,
-    "balanced": 84,
+    "excellent": 95,
+    "balanced": 90,
     "slightly-hidden": 72,
     "hidden-weight": 58,
-    "unknown": 70,
   };
-  return scoreMap[spread.status] ?? 70;
+  return scoreMap[spread.status] ?? null;
 }
 
 function evaluateScintillationScore(diamond, brightness, fire, risk) {
@@ -896,18 +912,18 @@ function evaluateScintillationScore(diamond, brightness, fire, risk) {
   return clampScore(score);
 }
 
-function hcaBandFromTotal(totalScore, redFlags) {
+function hcaBandFromTotal(totalScore, redFlagCount) {
   if (totalScore === null) {
     return {
       band: "Unavailable",
-      recommendation: "HCA-like score is only available for round diamonds in this template.",
+      recommendation: "Light-performance score is available for round brilliants only.",
     };
   }
 
-  if (totalScore <= 2.0 && redFlags.length === 0) {
+  if (totalScore <= 2.0 && redFlagCount === 0) {
     return {
       band: "Excellent",
-      recommendation: "Excellent candidate in this rejection-style model.",
+      recommendation: "Excellent candidate — passes the strict cut screen.",
     };
   }
 
@@ -928,85 +944,77 @@ function hcaBandFromTotal(totalScore, redFlags) {
   if (totalScore <= 6.0) {
     return {
       band: "Fair",
-      recommendation: "Borderline option; compare against better geometry candidates.",
+      recommendation: "Borderline option; compare against better-cut candidates.",
     };
   }
 
   return {
     band: "Poor",
-    recommendation: "Reject in this model and keep searching.",
+    recommendation: "Below our cut bar — keep searching.",
   };
 }
 
-function evaluateHcaLike(diamond, brightness, fire, risk, spread, redFlags) {
+function hcaComponent(name, score, explanation) {
+  // score === null means the input needed for this component was not provided,
+  // so it is reported as "Unknown" and excluded from the total (no points).
+  const known = score !== null;
+  const rating = known ? ratingFromPerformanceScore(score) : "Unknown";
+  return {
+    name,
+    score: known ? score : null,
+    rating,
+    points: known ? hcaPointsFromRating(rating) : null,
+    explanation,
+  };
+}
+
+function evaluateHcaLike(diamond, brightness, fire, risk, spread, flagIds, redFlagCount) {
   const isRound = toLower(diamond.shape) === "round";
   if (!isRound) {
     return {
       available: false,
-      model: "HCA-like deterministic template",
+      model: "HCA-style light-performance estimate",
       scale: "Lower is better",
       score: null,
       band: "Unavailable",
-      recommendation: "HCA-like score is only available for round diamonds in this template.",
+      recommendation: "Light-performance score is available for round brilliants only.",
       components: [],
-      explanation: "Round-only mode is used to keep this output aligned with angle-based rejection logic.",
+      explanation: "This angle-based estimate is calibrated for round brilliants; use imagery/video to judge fancy shapes.",
     };
   }
 
-  const leakagePenalty = redFlags.some((flag) => flag.toLowerCase().includes("leakage")) ? 12 : 0;
-  const depthPenalty = redFlags.some((flag) => flag.toLowerCase().includes("depth is outside avoid threshold")) ? 6 : 0;
+  const leakagePenalty = flagIds.has("pavilion-leakage") ? 12 : 0;
+  const depthPenalty = flagIds.has("depth-avoid") ? 6 : 0;
   const lightReturnScore = clampScore(brightness.score - leakagePenalty - depthPenalty);
-  const fireScore = fire.score;
   const scintillationScore = evaluateScintillationScore(diamond, brightness, fire, risk);
   const spreadScore = spreadPerformanceScore(spread);
 
   const components = [
-    {
-      name: "Light Return",
-      score: lightReturnScore,
-      rating: ratingFromPerformanceScore(lightReturnScore),
-      points: hcaPointsFromRating(ratingFromPerformanceScore(lightReturnScore)),
-      threshold: ">=90 Excellent, 80-89 Very Good, 70-79 Good, 60-69 Fair, <60 Poor",
-      explanation: "Derived from brightness, with extra penalty if leakage/depth red flags were triggered.",
-    },
-    {
-      name: "Fire",
-      score: fireScore,
-      rating: ratingFromPerformanceScore(fireScore),
-      points: hcaPointsFromRating(ratingFromPerformanceScore(fireScore)),
-      threshold: ">=90 Excellent, 80-89 Very Good, 70-79 Good, 60-69 Fair, <60 Poor",
-      explanation: "Derived from crown/table balance and facet proportion effects.",
-    },
-    {
-      name: "Scintillation",
-      score: scintillationScore,
-      rating: ratingFromPerformanceScore(scintillationScore),
-      points: hcaPointsFromRating(ratingFromPerformanceScore(scintillationScore)),
-      threshold: ">=90 Excellent, 80-89 Very Good, 70-79 Good, 60-69 Fair, <60 Poor",
-      explanation: "Derived from brightness/fire blend plus lower-halves, symmetry, and angle pairing.",
-    },
-    {
-      name: "Spread",
-      score: spreadScore,
-      rating: ratingFromPerformanceScore(spreadScore),
-      points: hcaPointsFromRating(ratingFromPerformanceScore(spreadScore)),
-      threshold: "Mapped from spread status: excellent/balanced/slightly-hidden/hidden-weight/unknown",
-      explanation: "Derived from face-up diameter efficiency for the given carat weight.",
-    },
+    hcaComponent("Light Return", lightReturnScore, "Derived from brightness, with extra penalty if leakage/depth red flags were triggered."),
+    hcaComponent("Fire", fire.score, "Derived from crown/table balance and facet proportion effects."),
+    hcaComponent("Scintillation", scintillationScore, "Derived from brightness/fire blend plus lower-halves, symmetry, and angle pairing."),
+    hcaComponent("Spread", spreadScore, spreadScore === null
+      ? "Not scored: add carat plus diameter or measurements to assess face-up spread."
+      : "Derived from face-up diameter efficiency for the given carat weight."),
   ];
 
-  const total = Number(components.reduce((sum, item) => sum + item.points, 0).toFixed(1));
-  const band = hcaBandFromTotal(total, redFlags);
+  // Average the components that could be scored, then rescale to a 4-component
+  // equivalent so the band thresholds (and the documented "lower is better"
+  // number) stay comparable whether or not spread data was provided.
+  const scored = components.filter((part) => part.points !== null);
+  const averagePoints = scored.reduce((sum, part) => sum + part.points, 0) / scored.length;
+  const total = Number((averagePoints * components.length).toFixed(1));
+  const band = hcaBandFromTotal(total, redFlagCount);
 
   return {
     available: true,
-    model: "HCA-like deterministic template",
+    model: "HCA-style light-performance estimate",
     scale: "Lower is better",
     score: total,
     band: band.band,
     recommendation: band.recommendation,
     components,
-    explanation: "This is an HCA-like template output and not the original patented HCA calculation.",
+    explanation: "This is an HCA-style estimate, not the original patented HCA calculation.",
   };
 }
 
@@ -1148,8 +1156,9 @@ export function evaluateDiamond(inputDiamond, benchmarks = []) {
   const checklist = buildChecklist(diamond);
   const spread = evaluateSpread(diamond);
   const value = evaluateValue(diamond, benchmarks);
-  const uniqueFlags = normalizeRedFlags(redFlags);
-  const hcaLike = evaluateHcaLike(diamond, brightness, fire, risk, spread, uniqueFlags);
+  const flagIds = new Set(redFlags.map((flag) => flag.id));
+  const uniqueFlags = normalizeRedFlags(redFlags.map((flag) => flag.message));
+  const hcaLike = evaluateHcaLike(diamond, brightness, fire, risk, spread, flagIds, uniqueFlags.length);
 
   const majorRedFlag =
     diamond.pavilionAngle !== null &&

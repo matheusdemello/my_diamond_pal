@@ -2,16 +2,16 @@
   "metadata": {
     "currency": "USD",
     "updated_on": "2026-02-06",
-    "description": "Local deterministic reference bands (edit freely)."
+    "description": "Local deterministic reference bands (edit freely). Carat ranges are contiguous; clarity_best is FL so premium stones still match the band they price into."
   },
   "bands": [
     {
       "shape": "Round",
       "carat_min": 0.7,
-      "carat_max": 0.89,
+      "carat_max": 0.899,
       "color_best": "D",
       "color_worst": "H",
-      "clarity_best": "VVS1",
+      "clarity_best": "FL",
       "clarity_worst": "SI1",
       "cut_grades": ["Excellent", "Ideal"],
       "price_per_carat_min": 3400,
@@ -20,10 +20,10 @@
     {
       "shape": "Round",
       "carat_min": 0.9,
-      "carat_max": 1.09,
+      "carat_max": 1.099,
       "color_best": "D",
       "color_worst": "H",
-      "clarity_best": "VVS1",
+      "clarity_best": "FL",
       "clarity_worst": "SI1",
       "cut_grades": ["Excellent", "Ideal"],
       "price_per_carat_min": 5200,
@@ -32,10 +32,10 @@
     {
       "shape": "Round",
       "carat_min": 1.1,
-      "carat_max": 1.49,
+      "carat_max": 1.499,
       "color_best": "D",
       "color_worst": "I",
-      "clarity_best": "IF",
+      "clarity_best": "FL",
       "clarity_worst": "SI1",
       "cut_grades": ["Excellent", "Ideal"],
       "price_per_carat_min": 7000,
@@ -44,10 +44,10 @@
     {
       "shape": "Oval",
       "carat_min": 0.9,
-      "carat_max": 1.29,
+      "carat_max": 1.299,
       "color_best": "D",
       "color_worst": "H",
-      "clarity_best": "VVS1",
+      "clarity_best": "FL",
       "clarity_worst": "SI1",
       "cut_grades": ["Excellent", "Very Good", "Ideal"],
       "price_per_carat_min": 4200,
@@ -56,10 +56,10 @@
     {
       "shape": "Princess",
       "carat_min": 0.9,
-      "carat_max": 1.29,
+      "carat_max": 1.299,
       "color_best": "D",
       "color_worst": "H",
-      "clarity_best": "VVS1",
+      "clarity_best": "FL",
       "clarity_worst": "SI1",
       "cut_grades": ["Excellent", "Very Good", "Ideal"],
       "price_per_carat_min": 3900,

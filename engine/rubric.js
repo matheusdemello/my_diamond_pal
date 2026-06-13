@@ -2,8 +2,8 @@ export const RUBRIC = {
   maxShineZone: {
     table: { min: 54, max: 58, bonusMin: 55, bonusMax: 57 },
     depth: { min: 60.5, max: 62.5, bonusMin: 61, bonusMax: 62 },
-    crownAngle: { min: 34.0, max: 35.0, ideal: 34.5 },
-    pavilionAngle: { min: 40.6, max: 40.9, ideal: 40.8 },
+    crownAngle: { min: 34.0, max: 35.0, ideal: 34.5, idealTolerance: 0.1 },
+    pavilionAngle: { min: 40.6, max: 40.9 },
     star: { min: 45, max: 55 },
     lowerHalves: { min: 75, max: 80, bonusMin: 77, bonusMax: 80 },
     preferredGirdles: ["Thin-Medium", "Medium", "Medium-Slightly Thick"],
@@ -11,6 +11,7 @@ export const RUBRIC = {
     preferredCulets: ["None", "Very Small"],
     preferredFinish: ["Excellent"],
     preferredFluorescence: ["None", "Faint"],
+    avoidFluorescence: ["Medium", "Strong", "Very Strong"],
   },
   avoidList: {
     depthHigh: 63,
