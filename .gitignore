@@ -1,0 +1,6 @@
+# Local tooling / verification artifacts (the app itself has no build step)
+node_modules/
+package-lock.json
+package.json
+_*.mjs
+_*.txt

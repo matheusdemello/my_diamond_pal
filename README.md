@@ -36,7 +36,7 @@ The form now starts with a practical default profile to speed up testing:
 - Girdle Medium, Culet None
 - Star 50, Lower Halves 78
 - Polish/Symmetry Excellent, Fluorescence None
-- Use `Start Real Evaluation` / `Clear` actions to remove sample values quickly.
+- Use the `Load Sample Values` / `Clear Form` actions to swap between the demo profile and a clean slate.
 
 ## Sample vs Real Mode
 
@@ -52,17 +52,17 @@ Targets encoded in `engine/rubric.js`:
 - Depth: 60.5-62.5 (bonus 61-62)
 - Crown angle: 34.0-35.0 (ideal 34.5)
 - Pavilion angle: 40.6-40.9 (ideal 40.8)
-- Preferred girdle: Thin-Medium / Medium
+- Preferred girdle: Thin-Medium / Medium / Medium-Slightly Thick
 - Preferred culet: None / Very Small
 - Star: 45-55 (if provided)
 - Lower halves: 75-80 (bonus 77-80)
 - Polish/Symmetry: Excellent preferred
-- Fluorescence: None/Faint preferred
+- Fluorescence: None/Faint preferred (Medium and stronger fail the checklist)
 - Avoid-list red flags:
   - depth > 63 or < 59
   - table > 60 or < 53
   - pavilion >= 41.2
-  - very thick/very thin girdle
+  - very/extremely thin or very/extremely thick girdle
   - hazy/milky flagged
 
 ## Scoring Philosophy
@@ -73,7 +73,7 @@ Targets encoded in `engine/rubric.js`:
 - Overall score = weighted blend of Brightness, Fire, and Safety (`100 - Risk`).
 - Grade mapping:
   - A: >= 90 and no red flags
-  - B: 80-89
+  - B: 80-89, or >= 90 with one or more red flags (red flags prevent an A)
   - C: 70-79
   - D: 60-69
   - F: < 60 or major red-flag combo
@@ -83,8 +83,13 @@ Targets encoded in `engine/rubric.js`:
 ```text
 .
 ├── index.html
+├── 404.html
+├── robots.txt
 ├── styles.css
 ├── app.js
+├── README.md
+├── LICENSE
+├── .gitignore
 ├── assets/
 │   └── favicon.svg
 ├── engine/
@@ -93,18 +98,20 @@ Targets encoded in `engine/rubric.js`:
 │   └── rules.test.mjs
 ├── data/
 │   └── benchmarks.json
-└── .github/workflows/deploy.yml
+└── .github/
+    ├── dependabot.yml
+    └── workflows/deploy.yml
 ```
 
 ## Run Locally
 
-Option 1 (quick): open `index.html` in a browser.
-
-Option 2 (recommended): run a tiny local static server so benchmark loading works reliably.
+The app uses ES modules and `fetch`, so it must be served over HTTP — opening
+`index.html` directly via `file://` will not work (module scripts are blocked
+on the `file://` origin). From the repository root, run any static server:
 
 ```bash
-cd diamond_checker/my_diamond_pal
 python -m http.server 8080
+# or: npx serve .
 ```
 
 Then open `http://localhost:8080`.
@@ -126,7 +133,10 @@ And returns deterministic price/ct band:
 - `price_per_carat_min`
 - `price_per_carat_max`
 
-If no band matches, UI shows `No reference band available`.
+If no band matches, the UI shows `No reference band available`. Keep adjacent
+`carat_min`/`carat_max` ranges contiguous (the shipped bands use `.899`/`.099`
+upper bounds so no carat falls in a gap), and set `clarity_best` to `FL` so a
+stone cleaner than the band still matches the tier it prices into.
 
 ## Determinism
 
@@ -143,7 +153,7 @@ node engine/rules.test.mjs
 
 ## GitHub Pages Deploy
 
-The workflow `.github/workflows/deploy.yml` deploys this static site from the repository root via GitHub Actions.
+The workflow `.github/workflows/deploy.yml` deploys this static site from the repository root via GitHub Actions. It first runs `node engine/rules.test.mjs` in a `test` job and only deploys if the deterministic engine tests pass.
 
 1. Push repository to GitHub.
 2. In repo settings, open **Pages**.
