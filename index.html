@@ -8,12 +8,47 @@
       name="description"
       content="My Diamond Pal: deterministic diamond shine analysis with explainable fire, brightness, risk, and value scoring."
     />
+    <meta name="theme-color" content="#0f0f11" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'"
+    />
+    <link rel="canonical" href="https://matheusdemello.github.io/my_diamond_pal/" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="My Diamond Pal" />
+    <meta
+      property="og:description"
+      content="Transparent, fixed-rule diamond analysis for brightness, fire, risk, and reference value."
+    />
+    <meta property="og:url" content="https://matheusdemello.github.io/my_diamond_pal/" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="My Diamond Pal" />
+    <meta
+      name="twitter:description"
+      content="Transparent, fixed-rule diamond analysis for brightness, fire, risk, and reference value."
+    />
+
     <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;700&family=Manrope:wght@400;500;700&display=swap"
+    />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <div class="bg-orb bg-orb-a" aria-hidden="true"></div>
     <div class="bg-orb bg-orb-b" aria-hidden="true"></div>
+
+    <noscript>
+      <p class="noscript-warning">
+        My Diamond Pal needs JavaScript to render its form and run the analysis. Please enable JavaScript and reload.
+      </p>
+    </noscript>
 
     <main class="page">
       <header class="hero">
@@ -24,12 +59,14 @@
         </p>
       </header>
 
+      <p id="app-notice" class="app-notice" role="alert" hidden></p>
+
       <section class="tabs" aria-label="Checker modes">
         <div class="tab-list" role="tablist" aria-label="Diamond analysis modes">
-          <button class="tab-btn is-active" id="tab-single" role="tab" aria-controls="panel-single" aria-selected="true" data-tab="single">
+          <button class="tab-btn is-active" id="tab-single" role="tab" aria-controls="panel-single" aria-selected="true" tabindex="0" data-tab="single">
             Check 1 Diamond
           </button>
-          <button class="tab-btn" id="tab-compare" role="tab" aria-controls="panel-compare" aria-selected="false" data-tab="compare">
+          <button class="tab-btn" id="tab-compare" role="tab" aria-controls="panel-compare" aria-selected="false" tabindex="-1" data-tab="compare">
             Compare 2 Diamonds
           </button>
         </div>
@@ -38,84 +75,70 @@
           <form id="single-form" class="diamond-form" novalidate>
             <div class="form-header">
               <h2>Single Diamond Input</h2>
+              <p class="form-intro">
+                Enter values from your lab grading report (e.g. GIA). Fields marked <span class="req" aria-hidden="true">*</span> are required.
+              </p>
             </div>
             <div id="single-fields" class="form-grid"></div>
             <div class="form-utilities">
               <button class="secondary-btn" id="single-use-sample" type="button">Load Sample Values</button>
-              <button class="secondary-btn" id="single-clear" type="button">Start Real Evaluation</button>
+              <button class="secondary-btn" id="single-clear" type="button">Clear Form</button>
               <p class="form-hint">Sample values are for demo only. Replace with certificate values before buying.</p>
             </div>
             <button class="action-btn" type="submit">Evaluate Diamond</button>
           </form>
-          <div id="single-result" class="result-wrap" aria-live="polite"></div>
+          <p id="single-status" class="sr-only" role="status" aria-live="polite"></p>
+          <div id="single-result" class="result-wrap"></div>
         </section>
 
         <section id="panel-compare" class="tab-panel" role="tabpanel" aria-labelledby="tab-compare" tabindex="0">
           <form id="compare-form" class="diamond-form" novalidate>
             <div class="form-header">
               <h2>Compare Two Diamonds</h2>
+              <p class="form-intro">
+                Load the samples to see a near-ideal stone compared against a weaker one, or enter two of your own. Fields marked <span class="req" aria-hidden="true">*</span> are required.
+              </p>
             </div>
             <div class="compare-grid">
               <fieldset class="compare-fieldset">
                 <legend>Diamond A</legend>
+                <div class="fieldset-actions">
+                  <button class="secondary-btn" id="compare-a-use-sample" type="button">Load Sample A</button>
+                  <button class="secondary-btn" id="compare-a-clear" type="button">Clear A</button>
+                </div>
                 <div id="compare-a-fields" class="form-grid"></div>
               </fieldset>
               <fieldset class="compare-fieldset">
                 <legend>Diamond B</legend>
+                <div class="fieldset-actions">
+                  <button class="secondary-btn" id="compare-b-use-sample" type="button">Load Sample B</button>
+                  <button class="secondary-btn" id="compare-b-clear" type="button">Clear B</button>
+                </div>
                 <div id="compare-b-fields" class="form-grid"></div>
               </fieldset>
             </div>
             <div class="form-utilities">
-              <button class="secondary-btn" id="compare-a-use-sample" type="button">Load Sample A</button>
-              <button class="secondary-btn" id="compare-a-clear" type="button">Clear A</button>
-              <button class="secondary-btn" id="compare-b-use-sample" type="button">Load Sample B</button>
-              <button class="secondary-btn" id="compare-b-clear" type="button">Clear B</button>
               <p class="form-hint">Sample profiles help learn the tool. Use real lab-report values for decisions.</p>
             </div>
             <button class="action-btn" type="submit">Compare Diamonds</button>
           </form>
-          <div id="compare-result" class="result-wrap" aria-live="polite"></div>
+          <p id="compare-status" class="sr-only" role="status" aria-live="polite"></p>
+          <div id="compare-result" class="result-wrap"></div>
         </section>
       </section>
+
+      <footer class="site-footer">
+        <p class="disclaimer">
+          Educational screening tool — not a professional appraisal. Always verify with a full grading report and an independent appraiser before purchase.
+        </p>
+        <p class="footer-meta">
+          Price reference bands (USD)<span id="benchmark-date-wrap"> updated <span id="benchmark-date">—</span></span>.
+          <a href="https://github.com/matheusdemello/my_diamond_pal#scoring-philosophy" rel="noopener">Methodology</a>
+          ·
+          <a href="https://github.com/matheusdemello/my_diamond_pal" rel="noopener">Source on GitHub</a>
+        </p>
+      </footer>
     </main>
-
-    <template id="result-card-template">
-      <article class="report-card">
-        <div class="report-top">
-          <div>
-            <p class="label">Shine Grade</p>
-            <p class="grade"></p>
-          </div>
-          <div>
-            <p class="label">Overall Score</p>
-            <p class="score"></p>
-          </div>
-        </div>
-
-        <div class="meter-group"></div>
-
-        <section class="status-block">
-          <h4>Maximum Shine Zone</h4>
-          <ul class="checklist shine-checklist"></ul>
-        </section>
-
-        <section class="status-block">
-          <h4>Red Flags</h4>
-          <ul class="red-flags"></ul>
-        </section>
-
-        <section class="status-block">
-          <h4>Spread / Face-up</h4>
-          <p class="spread"></p>
-        </section>
-
-        <section class="status-block">
-          <h4>Value Check</h4>
-          <p class="value"></p>
-        </section>
-
-      </article>
-    </template>
 
     <script type="module" src="app.js"></script>
   </body>
